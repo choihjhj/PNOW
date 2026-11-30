@@ -81,6 +81,8 @@ public class ReservationRequestDto implements Serializable {
         		.selectedDate(reservation.getReservationDate())
         		.selectedTime(reservation.getReservationTime())
         		.numberOfPeople(reservation.getGuestCount())
+        		.storeName(reservation.getStore().getStoreName())
+        		.storeId(reservation.getStore().getId())
 				.build();
     }
 

@@ -24,7 +24,4 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long> {
 			"WHERE b.user.id = :userId")
 	List<Bookmark> findAllByUserIdWithStoreInfo(@Param("userId") Long userId);
 
-	//userId에 해당하는 예약 목록 조회
-	List<Bookmark> findAllByUser(User user);
-
 }

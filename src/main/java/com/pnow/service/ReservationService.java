@@ -1,29 +1,38 @@
 package com.pnow.service;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import javax.persistence.EntityNotFoundException;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.pnow.config.auth.dto.CustomUserPrincipal;
+import com.pnow.domain.Store;
 import com.pnow.domain.Reservation.Reservation;
 import com.pnow.domain.Reservation.ReservationStatus;
-import com.pnow.domain.Store;
 import com.pnow.domain.user.User;
 import com.pnow.dto.ReservationAbleTimeDto;
 import com.pnow.dto.ReservationDto;
 import com.pnow.dto.ReservationRequestDto;
-import com.pnow.exception.DuplicateReservationException;
+import com.pnow.event.ReservationEventDTO;
 import com.pnow.repository.ReservationRepository;
 import com.pnow.repository.StoreRepository;
 import com.pnow.repository.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import javax.persistence.EntityNotFoundException;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
@@ -35,7 +44,8 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final StoreRepository storeRepository;
     private final UserRepository userRepository;
-    private final MailService mailService;
+    private final ApplicationEventPublisher eventPublisher;
+    //private final MailService mailService;
 
     /**
      * 예약상태 자동 갱신(WAITING->COMPLETE)
@@ -123,41 +133,39 @@ public class ReservationService {
 
         return availableTimes;
     }
-
+    
+    
     /**
      * 예약 추가
      * 
-     * save()를 사용할 경우:
-     * → 영속성 컨텍스트에 예약 엔티티 저장
-     * → 메일 발송(mailService 실행)
-     * → 트랜잭션 종료 시 flush
-     * → INSERT 실행
-     * → Unique Constraint 위반 발생 가능
-     * → 이미 메일을 발송한 후 DB 예외가 발생할 수 있음
+     * → save() 실행, publishEvent() 실행
+     * → DB Transaction Commit 커밋 성공
+     * → ReservationEventListener AFTER_COMMIT 실행
+     * → MailService @Async 실행
+     * → 이메일 발송(비동기 메일 발송 완료)
      *
-     * saveAndFlush()를 사용하면:
-     * → 즉시 flush
-     * → INSERT SQL 실행
-     * → Unique Constraint 검사
-     * → 중복 예약이면 예외 발생
-     * → 메일 발송 전에 예외 처리 가능
+     *
      */
     @Transactional
     public void makeReservation(ReservationRequestDto requestDTO, CustomUserPrincipal principalUser) {
-    	try {
     		Store store = storeRepository.getReferenceById(requestDTO.getStoreId());
     		User user = userRepository.getReferenceById(principalUser.getId());
 
     		//예약 저장
-    		reservationRepository.saveAndFlush(requestDTO.toEntity(user, store));
-
-    		//예약 추가 메일 발송
-    		mailService.sendReservationConfirm(principalUser.getEmail(), requestDTO, "추가");
-    	} catch (DataIntegrityViolationException e) { //동시성 문제 예외 처리
-    	    throw new DuplicateReservationException();
-    	}
+    		reservationRepository.save(requestDTO.toEntity(user, store));
+    		
+    		//예약 등록 이벤트 생성
+            eventPublisher.publishEvent(
+                    new ReservationEventDTO(
+                            principalUser.getEmail(),
+                            requestDTO, "추가"
+                    )
+            );
 
     }
+    
+
+    
 
     /**
      * 전달된 ReservationStatus status에 해당하는 회원의 예약 목록 조회(WAITING, COMPLETE)
@@ -177,15 +185,21 @@ public class ReservationService {
     }
 
     /**
-     * 예약 삭제
+     * 예약 취소
      */
     @Transactional
     public void cancelReservation(Long id, CustomUserPrincipal user){
         Reservation reservation = findByIdOrThrow(reservationRepository, id, "ReservationId");
         reservationRepository.delete(reservation);
         
-      //예약 취소 메일 발송
-      mailService.sendReservationConfirm(user.getEmail(), ReservationRequestDto.fromReservationEntity(reservation), "취소");
+     //예약 취소 이벤트 생성
+        eventPublisher.publishEvent(
+                new ReservationEventDTO(
+                		user.getEmail(),
+                		ReservationRequestDto.fromReservationEntity(reservation), "취소"
+                )
+        );
+        
     }
 
     private <T> T findByIdOrThrow(JpaRepository<T, Long> repository, Long id, String entityName) {
