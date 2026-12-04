@@ -46,5 +46,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                                     @Param("newStatus") ReservationStatus newStatus,
                                     @Param("currentDate") LocalDate currentDate,
                                     @Param("currentTime") LocalTime currentTime);
+    
+    //예약 동시성 테스트용 예약 개수 조회
+    long countByStore_IdAndReservationDateAndReservationTime(
+            Long storeId,
+            LocalDate reservationDate,
+            LocalTime reservationTime
+    );
 
 }
