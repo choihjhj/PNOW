@@ -4,6 +4,7 @@ import com.pnow.config.auth.dto.CustomUserPrincipal;
 import com.pnow.domain.Bookmark;
 import com.pnow.domain.Store;
 import com.pnow.domain.user.User;
+import com.pnow.dto.BookmarkListDto;
 import com.pnow.repository.BookmarkRepository;
 import com.pnow.repository.StoreRepository;
 import com.pnow.repository.UserRepository;
@@ -61,7 +62,7 @@ public class BookmarkService {
      * userId에 해당하는 즐겨찾기 목록 조회
      */
     @Transactional(readOnly = true)
-    public List<Bookmark> findBookmarkWithUserId(CustomUserPrincipal userDTO){
+    public List<BookmarkListDto> findBookmarkWithUserId(CustomUserPrincipal userDTO){
         User user = findByIdOrThrow(userRepository, userDTO.getId(), "UserId");
         return bookmarkRepository.findAllByUserIdWithStoreInfo(user.getId());
 //        return bookmarkRepository.findAllByUser(user);
