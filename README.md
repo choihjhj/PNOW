@@ -1,82 +1,46 @@
 # 📖 PNOW (Place Now)
 
 > **실시간 음식점 예약 서비스 (Spring Boot 기반)**  
-> 배포 자동화(CI/CD)와 인증 시스템(OAuth2)을 포함한     
-> **운영 가능한 백엔드 서비스 구축 프로젝트**  
-
-
----
-## 🎯 프로젝트 목적
-단순 CRUD 구현을 넘어, 실제 서비스 환경에서 발생하는 문제를 직접 해결하는 경험을 목표로 개발했습니다.     
-- GitHub Actions + AWS(CodeDeploy, S3, EC2)를 활용한 CI/CD 자동 배포 구축   
-- Spring Security + OAuth2 기반 인증/인가 시스템 설계   
-- 동시성, 메모리, 쿼리 성능 문제 해결을 통한 백엔드 최적화 경험   
-- 저사양 환경(t3.micro)에서의 운영을 통해 실제 인프라 대응 능력 강화   
-     
-**“개발 → 배포 → 운영 → 문제 해결”** 까지 전 과정을 경험하는 것을 목표로 한 프로젝트입니다.    
-    
+> 네이버 예약을 모티브로 개발한 음식점 예약 플랫폼입니다.     
+> Spring Boot 기반으로 OAuth2 인증, 실시간 예약 기능 및 AWS CI/CD 환경을 구축했습니다.       
 ---
 ## 🧭 프로젝트 개요
 
 - **프로젝트명** : PNOW (Place Now)
+- **목적** : 단순한 CRUD 구현을 넘어, 개발부터 배포, 운영, 성능 개선까지 백엔드 서비스의 전체 사이클을 경험하는 것을 목표로 개발
 - **개발 기간** : 2024.02 ~ 2024.05 
-- **리팩토링** : 2025.11 ~ 2026.03
+- **리팩토링** : 2025.11 ~ 현재
 - **인원** : 1인
-- **서비스 설명** : 네이버 예약을 모티브로 한 실시간 음식점 예약 플랫폼     
+- **주요 기능** : 소셜 로그인, 음식점 예약 및 취소, 예약 알림 메일, 즐겨찾기, 음식점 검색   
+     
    
----     
-## 🚀 핵심 기능
- - Google OAuth2 로그인
- - 음식점 예약 / 취소    
- - 예약 가능 시간 조회
- - 예약 알림 메일 발송
- - 실시간 영업 상태 표시   
- - 즐겨찾기 / 검색 기능    
-   
----
+---   
 ## 🏗️ 시스템 아키텍처 및 기술 스택
 
 ![aws_architecture](/src/main/resources/static/img/aws구조2.png)
 
-### 💻 Backend
-- Java 11
-- Spring Boot 2.7.17
-- Spring Data JPA
-- Spring Security
-- OAuth2 Client    
 
-
-### 🗄️ Database
-- H2    
-- MariaDB (AWS RDS)   
-
-
-
-### ⚙️ Infra / DevOps
-- AWS EC2
-- AWS S3
-- AWS CodeDeploy
-- GitHub Actions
-
-
+- **Backend** : Java 11, Spring Boot 2.7.17, Spring Data JPA
+- **Security** : Spring Security, OAuth2 Client
+- **Database** : H2, MariaDB (AWS RDS)
+- **Infra / DevOps** : AWS EC2, S3, CodeDeploy, GitHub Actions
+- **Template Engine** : Thymeleaf
+     
  
 <!-- **Server Port Number** : 9091 -->     
 
 ---
-## ☁️ 배포 파이프라인 (CI/CD)
+## ☁️ CI/CD 배포 환경
 
-> **GitHub → Actions → S3 → CodeDeploy → EC2**
+> **GitHub → GitHub Actions → S3 → CodeDeploy → EC2**
 
-- Push 시 자동 빌드
-- 배포 파일 S3 업로드
-- CodeDeploy가 EC2에 배포
-- 무중단에 가까운 자동 배포 흐름 구성
+- GitHub Push 시 자동 빌드
+- 빌드 결과물 S3 업로드
+- AWS CodeDeploy를 통한 EC2 자동 배포
 
 ---
 ## ⚡ 기술적 문제 해결
-
 ### 1. Spring Event와 AFTER_COMMIT을 활용한 트랜잭션 기반 메일 발송으로 데이터 정합성 확보
-
 - **전체적인 아키텍처**
 
 <img src="src/main/resources/static/img/포트폴리오%20아키텍처%20(1.트랜잭션이벤트).png" 
@@ -101,15 +65,14 @@
     - DB 커밋 실패 시 예약 성공 메일이 발송되는 문제 해결
     - 예약 트랜잭션과 메일 발송의 책임 분리
     - AFTER_COMMIT과 비동기 처리를 통해 데이터 정합성을 확보하면서 메일 발송이 예약 요청 처리에 미치는 영향 최소화
-    - 예약 추가 및 취소 메일에 동일한 이벤트 구조 적용   
+    - 예약 추가 및 취소 메일에 동일한 이벤트 구조 적용
 
----
-
-### 2. **JPQL DTO Projection을 활용한 N+1 문제 해결 및 SELECT 쿼리 75% 감소**
-
+### 2.  JPQL DTO Projection을 활용한 N+1 문제 해결 및 SELECT 쿼리 75% 감소
 - **전체적인 아키텍처**
 
-
+<img src="src/main/resources/static/img/포트폴리오%20아키텍처%20(2.%20N+1즐겨찾기).png" 
+     alt="architecture" 
+     width="800">
 
 - **문제**
     - 즐겨찾기 목록 조회 시 Thymeleaf 렌더링 과정에서 N+1 문제 발생
@@ -127,15 +90,15 @@
 - **결과**
     - 즐겨찾기한 매장 3개 조회 기준 SELECT 8회 → 2회로 감소 (75% 감소)
     - Store, District, City의 개별 조회를 JPQL DTO Projection으로 통합
-    - Thymeleaf와 JPA 엔티티 간 의존성 제거 및 조회 구조 개선  
+    - Thymeleaf와 JPA 엔티티 간 의존성 제거 및 조회 구조 개선
 
----
 
-### 3. **Spring Security 기반 OAuth2 인증 구조 개선**
-
+### 3. Spring Security 기반 OAuth2 인증 구조 개선
 - **전체적인 아키텍처**
 
-
+<img src="src/main/resources/static/img/포트폴리오%20아키텍처%20(3.%20OAuth2).png" 
+     alt="architecture" 
+     width="800">
 
 - **문제**
     - OAuth2 로그인 후 Spring Security의 SecurityContext와 HttpSession에 사용자 정보를 각각 저장하여 인증 정보가 이중 관리되는 구조 발생
@@ -155,12 +118,12 @@
     - @AuthenticationPrincipal 적용으로 컨트롤러의 사용자 정보 접근 방식 통일
     - 커스텀 ArgumentResolver 제거로 사용자 정보 전달을 위한 불필요한 공통 설정 제거
 
----    
-### 4. **EC2 t3.micro(1GB) 환경의 리소스 최적화 및 DB 의존성 분리를 통한 배포 안정화**
-
+### 4. EC2 t3.micro(1GB) 환경 최적화 및 DB 의존성 분리를 통한 배포 안정화   
 - **전체적인 아키텍처**
 
-
+<img src="src/main/resources/static/img/포트폴리오%20아키텍처%20(4.%20t3_1GB).png" 
+     alt="architecture" 
+     width="800">
 
 - **문제**
     - EC2 t3.micro(1GB RAM)에 Spring Boot 배포 후 서버 응답 지연 및 도메인 접속 불가
@@ -180,19 +143,18 @@
     - EC2 인스턴스 사양 변경 없이 Spring Boot 애플리케이션 정상 기동
     - 도메인 접속 및 웹페이지 응답 정상화
     - H2 관련 클래스 로딩 오류 해결 및 운영 환경의 불필요한 DB 의존성 제거
-   
+
 ---   
 ## 🧠 핵심 성과
--단순 기능 구현을 넘어   
-👉 동시성 / 성능 / 인프라 문제를 직접 해결
-- CI/CD 자동화 구축 경험
-- OAuth2 기반 인증 시스템 설계 경험
-- 저사양 환경에서의 서비스 운영 경험
+- Spring Event를 활용한 트랜잭션 기반 비동기 처리
+- JPQL DTO Projection을 통한 조회 성능 개선
+- Spring Security 인증 구조 개선
+- AWS 저사양 인스턴스 환경 최적화 및 CI/CD 자동화 구축
    
 ---
 ## 🔮 향후 개선 방향
-- [ ] **Redis** 캐시 적용으로 예약 처리 속도 향상
-- [ ] **EC2 인스턴스** 용량 업그레이드로 안정적 배포
+- Redis 캐시 적용을 통한 조회 성능 개선
+- EC2 인스턴스 사양 개선을 통한 운영 안정성 강화
 
 ---
 ## 📙 프로젝트 기술 문서 (Tistory Blog)
